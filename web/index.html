@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SteerVision — AV Perception HUD</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="hud-shell">
+    <header class="hud-header">
+      <div class="brand">
+        <span class="brand-badge" aria-hidden="true">SV</span>
+        <div class="brand-text">
+          <h1>SteerVision</h1>
+          <span class="brand-tag">Perception HUD</span>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <span id="status-pill" class="status-pill status-idle" role="status" aria-live="polite">Idle</span>
+        <a id="download-link" class="btn btn-secondary" href="#" download hidden>Download</a>
+      </div>
+    </header>
+
+    <aside class="control-panel" aria-label="Controls">
+      <form id="perception-form" novalidate>
+        <fieldset class="control-group">
+          <legend>Source</legend>
+          <div class="radio-row">
+            <label class="radio-pill" for="src-local">
+              <input type="radio" id="src-local" name="source" value="local" checked>
+              <span>Local</span>
+            </label>
+            <label class="radio-pill" for="src-upload">
+              <input type="radio" id="src-upload" name="source" value="upload">
+              <span>Upload</span>
+            </label>
+            <label class="radio-pill" for="src-demo">
+              <input type="radio" id="src-demo" name="source" value="demo">
+              <span>Demo</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div id="local-source-field" class="field">
+          <label for="media-select">Media</label>
+          <select id="media-select" name="media_path"></select>
+        </div>
+
+        <div id="upload-source-field" class="field" hidden>
+          <label for="file-upload">File</label>
+          <input type="file" id="file-upload" name="file" accept=".mp4,.avi,.mov,.mkv,.webm,.png,.jpg,.jpeg">
+          <span id="upload-status" class="hint" aria-live="polite"></span>
+        </div>
+
+        <div class="field">
+          <label for="det-model">Model</label>
+          <input type="text" id="det-model" name="model" value="yolov8n.pt" autocorrect="off" autocapitalize="none" spellcheck="false" required>
+        </div>
+
+        <div class="field">
+          <div class="field-row">
+            <label for="conf-slider">Confidence</label>
+            <output id="conf-value" class="mono" for="conf-slider">0.25</output>
+          </div>
+          <input type="range" id="conf-slider" name="conf" min="0.10" max="0.90" step="0.05" value="0.25">
+        </div>
+
+        <div class="field">
+          <label for="lane-mode">Lane Mode</label>
+          <select id="lane-mode" name="lane_mode">
+            <option value="cv" selected>Classical CV</option>
+            <option value="yolo-seg">YOLOv8-Seg</option>
+            <option value="off">Off</option>
+          </select>
+        </div>
+
+        <div id="lane-model-field" class="field" hidden>
+          <label for="lane-model">Lane Weights</label>
+          <input type="text" id="lane-model" name="lane_model" placeholder="lane_seg.pt" autocorrect="off" autocapitalize="none" spellcheck="false">
+        </div>
+
+        <div class="field-grid">
+          <div class="field">
+            <label for="trail-length">Trail</label>
+            <input type="number" id="trail-length" name="trail_length" min="2" max="120" value="30">
+          </div>
+          <div class="field">
+            <label for="pred-horizon">Horizon</label>
+            <input type="number" id="pred-horizon" name="prediction_horizon" min="1" max="30" value="5">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="max-frames">Max Frames</label>
+          <input type="number" id="max-frames" name="max_frames" min="0" max="10000" value="0" aria-describedby="max-frames-hint">
+          <span id="max-frames-hint" class="hint">0 = full</span>
+        </div>
+
+        <label class="checkbox-row" for="all-classes">
+          <input type="checkbox" id="all-classes" name="include_all_classes">
+          <span>All classes</span>
+        </label>
+
+        <div class="form-actions">
+          <button type="submit" id="start-btn" class="btn btn-primary">Start</button>
+          <button type="button" id="stop-btn" class="btn btn-danger" disabled>Stop</button>
+        </div>
+        <p id="form-error" class="error-banner" role="alert" hidden></p>
+      </form>
+    </aside>
+
+    <main class="hud-main">
+      <section class="kpi-grid" aria-label="Metrics">
+        <article class="kpi-card">
+          <span class="kpi-label">Frames</span>
+          <strong id="kpi-frame" class="kpi-value mono">0 / 0</strong>
+          <span id="kpi-latency" class="kpi-sub mono">0.0 ms</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Objects</span>
+          <strong id="kpi-objects" class="kpi-value mono">0</strong>
+          <span id="kpi-classes" class="kpi-sub">—</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Lane</span>
+          <strong id="kpi-lane" class="kpi-value">Idle</strong>
+          <span id="kpi-offset" class="kpi-sub mono">Offset: —</span>
+        </article>
+        <article class="kpi-card">
+          <span class="kpi-label">Peak Speed</span>
+          <strong id="kpi-speed" class="kpi-value mono">0 px/s</strong>
+          <span id="kpi-avg-speed" class="kpi-sub mono">Avg: 0</span>
+        </article>
+      </section>
+
+      <section class="stage-panel" aria-label="Viewport">
+        <div class="stage-header">
+          <h2>Feed</h2>
+          <div class="view-toggle" id="view-toggle" hidden>
+            <button type="button" id="btn-view-live" class="btn-chip active">Stream</button>
+            <button type="button" id="btn-view-playback" class="btn-chip">Playback</button>
+          </div>
+        </div>
+
+        <div class="media-stage">
+          <div id="stage-empty" class="stage-empty">
+            <p>Click <strong>Start</strong> to stream.</p>
+          </div>
+          <img id="live-frame" alt="Live perception feed" hidden>
+          <video id="playback-video" controls playsinline hidden></video>
+        </div>
+
+        <div class="drift-bar-wrap" aria-label="Lane centering">
+          <div class="drift-labels">
+            <span>L</span>
+            <span>Center</span>
+            <span>R</span>
+          </div>
+          <div class="drift-track">
+            <div class="drift-center-tick"></div>
+            <div id="drift-marker" class="drift-marker"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="telemetry-grid" aria-label="Telemetry">
+        <article class="panel chart-panel">
+          <h2>Telemetry</h2>
+          <div class="chart-stack">
+            <div class="chart-box">
+              <span class="chart-title">Objects / Frame</span>
+              <canvas id="objects-chart" width="460" height="125"></canvas>
+            </div>
+            <div class="chart-box">
+              <span class="chart-title">Lateral Offset (px)</span>
+              <canvas id="offset-chart" width="460" height="125"></canvas>
+            </div>
+          </div>
+        </article>
+
+        <article class="panel table-panel">
+          <div tabindex="0" role="region" aria-labelledby="tracks-caption" class="table-wrapper">
+            <table>
+              <caption id="tracks-caption">Tracks</caption>
+              <thead>
+                <tr>
+                  <th scope="col">ID</th>
+                  <th scope="col">Class</th>
+                  <th scope="col">Speed</th>
+                  <th scope="col">Pos</th>
+                  <th scope="col">Next</th>
+                </tr>
+              </thead>
+              <tbody id="tracks-body">
+                <tr>
+                  <td colspan="5" class="muted-cell">Waiting...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </article>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js" type="module"></script>
+</body>
+</html>

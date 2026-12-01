@@ -6,3 +6,7 @@ torchaudio
 numpy
 Pillow
 matplotlib
+lap>=0.5.12
+fastapi
+uvicorn[standard]
+python-multipart
