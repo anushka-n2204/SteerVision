@@ -40,7 +40,7 @@ Video / Image / KITTI Seq / Built-in Demo
 ## 📁 Project Structure
 
 ```
-Autonomous-Vehicle-Dashboard-Project/
+SteerVision/
 ├── app.py                    # FastAPI server, REST endpoints & /ws/run WebSocket stream
 ├── web/                      # Custom dark AV HUD frontend (HTML/CSS/JS)
 │   ├── index.html
@@ -64,8 +64,8 @@ Autonomous-Vehicle-Dashboard-Project/
 ### 1. Clone & Install
 
 ```bash
-git clone https://github.com/anushka-n2204/Autonomous-Vehicle-Dashboard-Project.git
-cd Autonomous-Vehicle-Dashboard-Project
+git clone https://github.com/anushka-n2204/SteerVision.git
+cd SteerVision
 python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 ```
