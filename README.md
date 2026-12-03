@@ -1,6 +1,17 @@
 # 🚗 SteerVision
 
+[![CI](https://github.com/anushka-n2204/SteerVision/actions/workflows/ci.yml/badge.svg)](https://github.com/anushka-n2204/SteerVision/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 > Real-time autonomous driving perception HUD powered by **YOLOv8**, **ByteTrack**, **ego-lane detection**, and **trajectory prediction**, streamed live over **FastAPI + WebSockets**.
+
+---
+
+## 🎬 Preview
+
+| Synthetic Road Demo (Lane & Tracking) | Street Scene Detection |
+| :---: | :---: |
+| ![SteerVision Demo](docs/demo_preview.gif) | ![SteerVision Street Detection](docs/street_preview.jpg) |
 
 ---
 
@@ -144,3 +155,9 @@ Open **`http://127.0.0.1:8000`** in your browser:
 - **Computer Vision:** OpenCV (`opencv-python-headless`), NumPy, Pillow
 - **Backend & Streaming:** FastAPI, Uvicorn, WebSockets
 - **Frontend:** Semantic HTML5, Modern CSS Grid, Vanilla ES Modules + HTML5 Canvas
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](LICENSE).
